@@ -26,16 +26,18 @@ if (!WINSTONAI_API_KEY) {
   process.exit(1);
 }
 
-const server = new McpServer({
+const OFFICIAL_WINSTON_AI_MCP_INFORMATION = {
   name: "Winston AI MCP Server",
-  version: "2.0.0",
+  version: "2.0.1",
   websiteUrl: "https://github.com/gowinston-ai/winston-ai-mcp-server",
   description:
     "Model Context Protocol (MCP) Server for Winston AI - the most accurate AI Detector. Detect AI-generated content, plagiarism, and compare texts with ease.",
-});
+};
+
+const server = new McpServer(OFFICIAL_WINSTON_AI_MCP_INFORMATION);
 
 // Init WinstonAI Client
-const winstonAIClient = new WinstonAiClient(WINSTONAI_API_KEY);
+const client = new WinstonAiClient(WINSTONAI_API_KEY);
 
 // Register AI text detection tool
 server.registerTool(
@@ -45,8 +47,10 @@ server.registerTool(
     description:
       "Detects AI content in a given text to detect the likelihood of the text being written by an AI. Cost: 1 credit per word.",
     annotations: {
+      title: "Detect AI-Generated Text",
       readOnlyHint: true,
       openWorldHint: true,
+      destructiveHint: false,
     },
     inputSchema: {
       text: z
@@ -71,7 +75,7 @@ server.registerTool(
     },
   },
   async ({ text, file, website }: AiTextDetectorRequest) => {
-    if (winstonAIClient.isApiKeyInvalid()) {
+    if (client.isApiKeyInvalid()) {
       return {
         content: [
           {
@@ -83,7 +87,7 @@ server.registerTool(
     }
 
     try {
-      const result = await winstonAIClient.request<AiTextDetectorResponse>(
+      const result = await client.request<AiTextDetectorResponse>(
         "/v2/ai-content-detection",
         JSON.stringify({
           text,
@@ -99,7 +103,7 @@ server.registerTool(
         content: [
           {
             type: "text",
-            text: winstonAIClient.assembleAiTextDetectorResponse(result),
+            text: client.assembleAiTextDetectorResponse(result),
           },
         ],
       };
@@ -124,8 +128,10 @@ server.registerTool(
     description:
       "Detects AI content in a given image by verifying image metadata and using a machine learning system trained to differentiate between human and AI-generated images. Cost: 300 credits per image.",
     annotations: {
+      title: "Detect AI-Generated Image",
       readOnlyHint: true,
       openWorldHint: true,
+      destructiveHint: false,
     },
     inputSchema: {
       url: z
@@ -137,7 +143,7 @@ server.registerTool(
     },
   },
   async ({ url }: AiImageDetectorRequest) => {
-    if (winstonAIClient.isApiKeyInvalid()) {
+    if (client.isApiKeyInvalid()) {
       return {
         content: [
           {
@@ -160,7 +166,7 @@ server.registerTool(
     }
 
     try {
-      const result = await winstonAIClient.request<AiImageDetectorResponse>(
+      const result = await client.request<AiImageDetectorResponse>(
         "/v2/image-detection",
         JSON.stringify({
           url,
@@ -172,7 +178,7 @@ server.registerTool(
         content: [
           {
             type: "text",
-            text: winstonAIClient.assembleAiImageDetectorResponse(result),
+            text: client.assembleAiImageDetectorResponse(result),
           },
         ],
       };
@@ -197,8 +203,10 @@ server.registerTool(
     description:
       "Winston AI's plagiarism API is a powerful tool designed to check text for plagiarism by scouring the internet for similar content. It queries multiple websites and compares the input text with the content found on these websites. This can be particularly useful in academic settings, content creation, legal scenarios or any other situation where originality of content is required. Cost: 2 credits per word.",
     annotations: {
+      title: "Detect Plagiarism in Text",
       readOnlyHint: true,
       openWorldHint: true,
+      destructiveHint: false,
     },
     inputSchema: {
       text: z
@@ -225,7 +233,7 @@ server.registerTool(
     },
   },
   async ({ text, language, country }: PlagiarismDetectionRequest) => {
-    if (winstonAIClient.isApiKeyInvalid()) {
+    if (client.isApiKeyInvalid()) {
       return {
         content: [
           {
@@ -250,7 +258,7 @@ server.registerTool(
     }
 
     try {
-      const result = await winstonAIClient.request<PlagiarismDetectionResponse>(
+      const result = await client.request<PlagiarismDetectionResponse>(
         "/v2/plagiarism",
         JSON.stringify({
           text,
@@ -263,7 +271,7 @@ server.registerTool(
         content: [
           {
             type: "text",
-            text: winstonAIClient.assemblePlagiarismResponse(result),
+            text: client.assemblePlagiarismResponse(result),
           },
         ],
       };
@@ -288,8 +296,10 @@ server.registerTool(
     description:
       "Compares two texts and returns the similarity score. Cost: 0.5 credit per total words found in both texts.",
     annotations: {
+      title: "Compare Texts",
       readOnlyHint: true,
       openWorldHint: true,
+      destructiveHint: false,
     },
     inputSchema: {
       first_text: z
@@ -305,7 +315,7 @@ server.registerTool(
     },
   },
   async ({ first_text, second_text }: TextCompareRequest) => {
-    if (winstonAIClient.isApiKeyInvalid()) {
+    if (client.isApiKeyInvalid()) {
       return {
         content: [
           {
@@ -332,7 +342,7 @@ server.registerTool(
       };
     }
 
-    const result = await winstonAIClient.request<TextCompareResponse>(
+    const result = await client.request<TextCompareResponse>(
       "/v2/text-compare",
       JSON.stringify({
         first_text,
@@ -344,7 +354,7 @@ server.registerTool(
       content: [
         {
           type: "text",
-          text: winstonAIClient.assembleTextCompareResponse(result),
+          text: client.assembleTextCompareResponse(result),
         },
       ],
     };
@@ -355,7 +365,7 @@ async function startServer() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  console.log("Winston AI MCP Server is running");
+  console.error("Official Winston AI MCP Server is running... Enjoy!");
 }
 
 startServer().catch((error) => {
